@@ -6,7 +6,7 @@
 </div>
 
 <div align="center">
-  <img src="https://i.ibb.co/V8YSzRx/bot-image.jpg" width="320" alt="JINU-II"/>
+  <img src="https://files.catbox.moe/gwj9ra.png" width="320" alt="JINU-II"/>
 </div>
 
 <div align="center">
