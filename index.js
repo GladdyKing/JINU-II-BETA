@@ -188,11 +188,20 @@ async function startXeonBotInc() {
         const freshPair = !state.creds.registered;
         const msgRetryCounterCache = new NodeCache();
 
+        // WhatsApp only delivers view-once media to a non-web identity (a web identity gets an empty
+        // stub with no media key, so .vv can never open it). Pairing codes need the web identity, so a
+        // NEW pairing uses Ubuntu/Chrome and every login after that announces Android.
+        // Set WA_BROWSER=web to turn the Android switch off.
+        const _Browsers = require('amonbaileys').Browsers;
+        const androidOk = typeof _Browsers?.android === 'function';
+        const wantAndroid = process.env.WA_BROWSER !== 'web' && androidOk && !freshPair;
+        if (!androidOk) console.warn('[identity] Browsers.android is missing in this Baileys build - .vv cannot receive view-once media.');
+        log.stage('📱', 'Identity', wantAndroid ? `Android ${process.env.WA_ANDROID_VERSION || '13'}` : 'Ubuntu/Chrome (web)');
         const XeonBotInc = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: !pairingCode,
-            browser: ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: wantAndroid ? _Browsers.android(process.env.WA_ANDROID_VERSION || '13') : ['Ubuntu', 'Chrome', '20.0.04'],
             auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' }).child({ level: 'fatal' })) },
             markOnlineOnConnect: true,
             generateHighQualityLinkPreview: false,
@@ -256,12 +265,16 @@ async function startXeonBotInc() {
         require('./lib/channels').applyChannelGuard(XeonBotInc);
 
         store.bind(XeonBotInc.ev);
+        XeonBotInc.ev.on('messages.update', (u) => require('./lib/edits').onUpdate(u));
 
         XeonBotInc.ev.on('messages.upsert', async (chatUpdate) => {
             try {
                 for (const m of chatUpdate.messages || []) {
                     try {
                         require('./lib/extras').onUpsert(XeonBotInc, m);
+                    } catch {}
+                    try {
+                        require('./lib/edits').onUpsert(m);
                     } catch {}
                     if (m?.message)
                         require('./lib/viewOnce')
