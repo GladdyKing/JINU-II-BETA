@@ -1,11 +1,4 @@
-const { fetchQuotedMedia, buildPayload, getContext, dmTarget } = require('../../lib/viewOnce');
-
-const num = (j) =>
-    String(j || '')
-        .split('@')[0]
-        .split(':')[0];
-
-const KIND = { image: ['🖼️', 'Photo'], video: ['🎥', 'Video'], audio: ['🎙️', 'Voice note'], text: ['💬', 'Text'] };
+const { fetchQuotedMedia, sendReveal, getContext, dmTarget } = require('../../lib/viewOnce');
 
 module.exports = {
     name: 'vv',
@@ -34,8 +27,6 @@ module.exports = {
 
         const q = getContext(message);
         const from = q?.participant || q?.remoteJid;
-        const mentions = from ? [from] : [];
-        const [icon, kind] = KIND[res.type] || ['👁️', 'Media'];
 
         let where = 'Private chat';
         if (isGroup) {
@@ -45,22 +36,9 @@ module.exports = {
                 where = 'Group';
             }
         }
-        const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: process.env.TZ || 'Africa/Nairobi' });
-        const info =
-            `🔓 *View-once unlocked*\n\n` +
-            `${icon} Type: ${kind}\n` +
-            (from ? `👤 From: @${num(from)}\n` : '') +
-            `📍 Chat: ${where}\n` +
-            `🕘 ${time}`;
 
         const dest = dmTarget(sock);
-        if (res.type === 'text') {
-            await sock.sendMessage(dest, { ...buildPayload(res, info), mentions });
-        } else {
-            // 1) details card, 2) the clean media itself (only its original caption, nothing added)
-            await sock.sendMessage(dest, { text: info, mentions });
-            await sock.sendMessage(dest, buildPayload(res, res.node?.caption || ''));
-        }
+        await sendReveal(sock, dest, res, { from, where });
         if (dest !== chatId) await c.card('✅', 'View once', ['Sent to your linked-session DM']);
     },
 };
