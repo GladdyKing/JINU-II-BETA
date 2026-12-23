@@ -220,6 +220,7 @@ async function startXeonBotInc() {
             retryRequestDelayMs: 500,
         });
         _sock = XeonBotInc;
+        XeonBotInc.__identity = wantAndroid ? 'Android' : 'Web (Ubuntu/Chrome)';
         const _rawGroupMetadata = XeonBotInc.groupMetadata.bind(XeonBotInc);
         XeonBotInc.groupMetadata = async (jid) => {
             const hit = groupMetaCache.get(jid);
@@ -281,10 +282,14 @@ async function startXeonBotInc() {
                         require('./lib/viewOnce')
                             .capture(XeonBotInc, m)
                             .then((entry) => {
-                                if (entry)
+                                if (entry) {
                                     require('./plugins/general/antivv')
                                         .onViewOnce(XeonBotInc, m, entry)
                                         .catch(() => {});
+                                    require('./plugins/general/autovv')
+                                        .onViewOnce(XeonBotInc, m, entry)
+                                        .catch((e) => console.log('[autovv]', e && e.message));
+                                }
                             })
                             .catch(() => {});
                 }
