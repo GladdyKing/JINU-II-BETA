@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { tmpdir } = require('os');
-const { downloadContentFromMessage, jidNormalizedUser } = require('amonbaileys');
+const { downloadContentFromMessage, jidNormalizedUser } = require('@whiskeysockets/baileys');
 const { writeFile } = require('fs/promises');
 const { Gladdy } = require('../../lib/command');
 

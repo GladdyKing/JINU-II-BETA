@@ -124,7 +124,7 @@ async function reactToStatus(sock, statusKey) {
             return;
         }
 
-        const { jidNormalizedUser } = require('amonbaileys');
+        const { jidNormalizedUser } = require('@whiskeysockets/baileys');
         const poster = statusKey.participant || statusKey.participantAlt || statusKey.participantPn;
         if (!poster || poster === 'status@broadcast') return;
         const me = jidNormalizedUser(sock.user.id);

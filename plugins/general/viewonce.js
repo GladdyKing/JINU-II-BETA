@@ -53,7 +53,7 @@ module.exports = {
             `📍 Chat: ${where}\n` +
             `🕘 ${time}`;
 
-        const dest = dmTarget(sock, message, senderId);
+        const dest = dmTarget(sock);
         if (res.type === 'text') {
             await sock.sendMessage(dest, { ...buildPayload(res, info), mentions });
         } else {
@@ -61,6 +61,6 @@ module.exports = {
             await sock.sendMessage(dest, { text: info, mentions });
             await sock.sendMessage(dest, buildPayload(res, res.node?.caption || ''));
         }
-        if (dest !== chatId) await c.card('✅', 'View once', ['Sent to the owner DM']);
+        if (dest !== chatId) await c.card('✅', 'View once', ['Sent to your linked-session DM']);
     },
 };

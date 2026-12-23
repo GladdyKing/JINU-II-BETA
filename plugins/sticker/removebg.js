@@ -1,5 +1,5 @@
 const axios = require('axios');
-const { downloadContentFromMessage } = require('amonbaileys');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { uploadImage } = require('../../lib/uploadImage');
 const settings = require('../../settings');
 const { Gladdy } = require('../../lib/command');
