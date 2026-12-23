@@ -15,7 +15,8 @@ function save(key, value) {
 }
 
 const LOOKS = {
-    text: 'plain text-only quote, no avatar/thumbnail (default)',
+    profile: 'contact card with the linked account profile picture + verified tick (default)',
+    text: 'plain text-only quote, no avatar/thumbnail',
     order: 'shop-order bubble with thumbnail',
     contact: 'business contact card, rotating aura names',
     location: 'map-pin bubble with thumbnail',
@@ -28,12 +29,12 @@ module.exports = [
         category: 'Owner',
         owner: true,
         desc: 'Change the card shown above every bot reply',
-        usage: '.quotelook text|order|contact|location',
+        usage: '.quotelook profile|text|order|contact|location',
         async run(c) {
             const v = (c.argv[0] || '').toLowerCase();
             if (!LOOKS[v])
                 return c.card('🎴', 'Quote look', [
-                    `Current: *${settings.quoteLook || 'text'}*`,
+                    `Current: *${settings.quoteLook || 'profile'}*`,
                     '',
                     ...Object.entries(LOOKS).map(([k, d]) => `• .quotelook ${k} — ${d}`),
                     '',

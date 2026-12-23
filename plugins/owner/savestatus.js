@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { downloadContentFromMessage, downloadMediaMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage, downloadMediaMessage } = require('../../lib/baileys');
 const settings = require('../../settings');
 const isOwnerOrSudo = require('../../lib/isOwner');
 const { lidToMention } = require('../../lib/jidHelper');
