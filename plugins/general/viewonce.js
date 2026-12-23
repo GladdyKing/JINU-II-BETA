@@ -5,16 +5,18 @@ const num = (j) =>
         .split('@')[0]
         .split(':')[0];
 
+const KIND = { image: ['🖼️', 'Photo'], video: ['🎥', 'Video'], audio: ['🎙️', 'Voice note'], text: ['💬', 'Text'] };
+
 module.exports = {
     name: 'vv',
     aliases: ['vv2', 'viewonce', 'view', 'open'],
     category: 'Owner',
-    desc: 'Unlock a view-once photo, video, voice note or text (sent to your DM)',
+    desc: 'Unlock a view-once photo, video, voice note or text and send it to the owner DM',
     usage: '.vv (reply to a view-once)',
     owner: true,
 
     async run(c) {
-        const { sock, chatId, message, senderId } = c;
+        const { sock, chatId, message, senderId, isGroup } = c;
         const res = await fetchQuotedMedia(sock, chatId, message);
 
         if (res.error === 'noquote') return c.card('🥺', 'View once', ['Reply to a view-once photo, video, voice note or text with *.vv*']);
@@ -30,17 +32,35 @@ module.exports = {
                 'The bot must be online when it arrives — ask them to resend.',
             ]);
 
-        const quotedCtx = getContext(message);
-        const from = quotedCtx?.participant || quotedCtx?.remoteJid;
-        const who = from ? `\n👤 From: @${num(from)}` : '';
+        const q = getContext(message);
+        const from = q?.participant || q?.remoteJid;
         const mentions = from ? [from] : [];
+        const [icon, kind] = KIND[res.type] || ['👁️', 'Media'];
 
-        const icon = { image: '🖼️', video: '🎥', audio: '🎙️', text: '💬' }[res.type] || '👁️';
-        const caption = res.type === 'text' ? `${icon} *View-once text*${who}` : `${icon}${res.node?.caption ? ` ${res.node.caption}` : ''}${who}`;
+        let where = 'Private chat';
+        if (isGroup) {
+            try {
+                where = `${(await sock.groupMetadata(chatId)).subject}`;
+            } catch {
+                where = 'Group';
+            }
+        }
+        const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: process.env.TZ || 'Africa/Nairobi' });
+        const info =
+            `🔓 *View-once unlocked*\n\n` +
+            `${icon} Type: ${kind}\n` +
+            (from ? `👤 From: @${num(from)}\n` : '') +
+            `📍 Chat: ${where}\n` +
+            `🕘 ${time}`;
 
         const dest = dmTarget(sock, message, senderId);
-        await sock.sendMessage(dest, { ...buildPayload(res, caption), mentions });
-        if (res.type === 'audio') await sock.sendMessage(dest, { text: caption, mentions }); // voice notes cannot carry a caption
-        if (dest !== chatId) await c.card('✅', 'View once', ['Sent to your DM']);
+        if (res.type === 'text') {
+            await sock.sendMessage(dest, { ...buildPayload(res, info), mentions });
+        } else {
+            // 1) details card, 2) the clean media itself (only its original caption, nothing added)
+            await sock.sendMessage(dest, { text: info, mentions });
+            await sock.sendMessage(dest, buildPayload(res, res.node?.caption || ''));
+        }
+        if (dest !== chatId) await c.card('✅', 'View once', ['Sent to the owner DM']);
     },
 };

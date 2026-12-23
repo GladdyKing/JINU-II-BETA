@@ -45,6 +45,6 @@ module.exports = {
         }
 
         await sock.sendMessage(dest, { text: body, mentions });
-        if (dest !== chatId) await c.card('✅', 'Reveal text', ['Sent to your DM']);
+        if (dest !== chatId) await c.card('✅', 'Reveal text', ['Sent to the owner DM']);
     },
 };
