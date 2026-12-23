@@ -1,4 +1,4 @@
-const { delay } = require('@whiskeysockets/baileys');
+const { delay } = require('../../lib/baileys');
 const { Gladdy } = require('../../lib/command');
 
 Gladdy({ pattern: 'add', category: 'Admin', use: '.add 263xxxxxxx', filename: __filename }, async (_sock, _message, ctx) => {

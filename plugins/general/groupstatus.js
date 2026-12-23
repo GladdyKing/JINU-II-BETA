@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { PassThrough } = require('stream');
 const ffmpeg = require('fluent-ffmpeg');
-const { generateWAMessageContent, generateWAMessageFromContent, downloadContentFromMessage, downloadMediaMessage } = require('@whiskeysockets/baileys');
+const { generateWAMessageContent, generateWAMessageFromContent, downloadContentFromMessage, downloadMediaMessage } = require('../../lib/baileys');
 const isAdmin = require('../../lib/isAdmin');
 const { Gladdy } = require('../../lib/command');
 

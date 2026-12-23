@@ -70,7 +70,7 @@ const {
     jidNormalizedUser,
     makeCacheableSignalKeyStore,
     delay,
-} = require('@whiskeysockets/baileys');
+} = require('./lib/baileys');
 const NodeCache = require('node-cache');
 const pino = require('pino');
 const readline = require('readline');
@@ -192,7 +192,7 @@ async function startXeonBotInc() {
         // stub with no media key, so .vv can never open it). Pairing codes need the web identity, so a
         // NEW pairing uses Ubuntu/Chrome and every login after that announces Android.
         // Set WA_BROWSER=web to turn the Android switch off.
-        const _Browsers = require('@whiskeysockets/baileys').Browsers;
+        const _Browsers = require('./lib/baileys').Browsers;
         const androidOk = typeof _Browsers?.android === 'function';
         const wantAndroid = process.env.WA_BROWSER !== 'web' && androidOk && !freshPair;
         if (!androidOk) console.warn('[identity] Browsers.android is missing in this Baileys build - .vv cannot receive view-once media.');
