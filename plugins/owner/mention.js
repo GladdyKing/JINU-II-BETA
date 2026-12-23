@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
-const { downloadContentFromMessage } = require('amonbaileys');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 function loadState() {
     try {

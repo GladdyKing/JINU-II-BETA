@@ -1,5 +1,5 @@
 const isAdmin = require('../../lib/isAdmin');
-const { downloadContentFromMessage } = require('amonbaileys');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const fs = require('fs');
 const path = require('path');
 const { Gladdy } = require('../../lib/command');

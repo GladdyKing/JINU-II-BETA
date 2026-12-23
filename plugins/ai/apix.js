@@ -1,5 +1,5 @@
 const axios = require('axios');
-const { downloadMediaMessage } = require('amonbaileys');
+const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { getJSON } = require('../../lib/helpers');
 const ui = require('../../lib/ui');
 const settings = require('../../settings');

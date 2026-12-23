@@ -1,4 +1,4 @@
-const { downloadMediaMessage } = require('amonbaileys');
+const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const imgtools = require('../../lib/imgtools');
 const { Gladdy } = require('../../lib/command');
 

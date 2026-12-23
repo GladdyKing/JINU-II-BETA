@@ -26,7 +26,7 @@ const audio = Object.entries(FX).map(([name, filter]) =>
         if (!type) return c.reply('❌ Reply to an audio or video.');
         const media = q[`${type}Message`];
         if (media.viewOnce || media.fileLength > 15e6) return c.reply('❌ That file is not supported.');
-        const { downloadContentFromMessage } = require('amonbaileys');
+        const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
         const chunks = [];
         for await (const x of await downloadContentFromMessage(media, type)) chunks.push(x);
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fx-')),

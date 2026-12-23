@@ -17,7 +17,7 @@ module.exports = {
     async run(c) {
         const { sock, chatId, message, senderId } = c;
         const ctx = getContext(message);
-        const dest = dmTarget(sock, message, senderId);
+        const dest = dmTarget(sock);
         const mentions = [];
 
         let body;
@@ -45,6 +45,6 @@ module.exports = {
         }
 
         await sock.sendMessage(dest, { text: body, mentions });
-        if (dest !== chatId) await c.card('✅', 'Reveal text', ['Sent to the owner DM']);
+        if (dest !== chatId) await c.card('✅', 'Reveal text', ['Sent to your linked-session DM']);
     },
 };

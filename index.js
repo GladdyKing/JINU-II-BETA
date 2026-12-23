@@ -70,7 +70,7 @@ const {
     jidNormalizedUser,
     makeCacheableSignalKeyStore,
     delay,
-} = require('amonbaileys');
+} = require('@whiskeysockets/baileys');
 const NodeCache = require('node-cache');
 const pino = require('pino');
 const readline = require('readline');
@@ -192,21 +192,22 @@ async function startXeonBotInc() {
         // stub with no media key, so .vv can never open it). Pairing codes need the web identity, so a
         // NEW pairing uses Ubuntu/Chrome and every login after that announces Android.
         // Set WA_BROWSER=web to turn the Android switch off.
-        const _Browsers = require('amonbaileys').Browsers;
+        const _Browsers = require('@whiskeysockets/baileys').Browsers;
         const androidOk = typeof _Browsers?.android === 'function';
         const wantAndroid = process.env.WA_BROWSER !== 'web' && androidOk && !freshPair;
         if (!androidOk) console.warn('[identity] Browsers.android is missing in this Baileys build - .vv cannot receive view-once media.');
-        log.stage('📱', 'Identity', wantAndroid ? `Android ${process.env.WA_ANDROID_VERSION || '13'}` : 'Ubuntu/Chrome (web)');
+        log.stage('📱', 'Identity', wantAndroid ? 'Android (Chrome)' : 'Ubuntu/Chrome (web)');
         const XeonBotInc = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: !pairingCode,
-            browser: wantAndroid ? _Browsers.android(process.env.WA_ANDROID_VERSION || '13') : ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: wantAndroid ? _Browsers.android('Chrome') : ['Ubuntu', 'Chrome', '20.0.04'],
             auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, pino({ level: 'fatal' }).child({ level: 'fatal' })) },
-            markOnlineOnConnect: true,
-            generateHighQualityLinkPreview: false,
+            markOnlineOnConnect: false,
+            generateHighQualityLinkPreview: true,
             cachedGroupMetadata: async (jid) => groupMetaCache.get(jid),
-            syncFullHistory: false,
+            // full history sync is heavy on small hosts (memory); set SYNC_FULL_HISTORY=false to disable
+            syncFullHistory: process.env.SYNC_FULL_HISTORY !== 'false',
             getMessage: async (key) => {
                 let jid = jidNormalizedUser(key.remoteJid);
                 let msg = await store.loadMessage(jid, key.id);
