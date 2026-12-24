@@ -17,13 +17,8 @@ Gladdy(
     async (_sock, _message, c) => {
         await c.reply('🧪 Testing every API from this server… (~1 min, run in small batches)');
         const dl = [
-            ['Keith  · ytmp3', () => api.extraSongDownload({ name: 'Keith', url: 'https://apis-keith.vercel.app/download/dlmp3?url={url}', path: 'result.downloadUrl' }, SAMPLE)],
+            ...(require('../../settings').extraSongApis || []).map((cfg) => [`${cfg.name} · ytmp3`, () => api.extraSongDownload(cfg, SAMPLE)]),
             ['yt-dlp · local', async () => { const b = api.findYtdlp(true) || (await api.ensureYtdlp()); if (!b) throw new Error('not installed'); }],
-            ['Yupra   · ytmp3', () => api.getYupraDownloadByUrl(SAMPLE)],
-            ['Okatsu  · ytmp3', () => api.getOkatsuDownloadByUrl(SAMPLE)],
-            ['Izumi   · ytmp3', () => api.getIzumiDownloadByUrl(SAMPLE)],
-            ['Elite   · ytmp3', () => api.getEliteProTechDownloadByUrl(SAMPLE)],
-            ['Gifted  · ytmp3', () => api.giftedSongDownload(SAMPLE)],
             ['Prexzy  · ytmp3', () => api.prexzySongDownload(SAMPLE)],
             ['Media   · ytmp3', () => api.mediaSongDownload(SAMPLE, 1)],
             ['Prince  · ytmp3', () => api.princeSongDownload(SAMPLE, 1)],
