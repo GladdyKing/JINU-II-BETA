@@ -228,23 +228,45 @@ async function songCommand(sock, chatId, message) {
     }
 }
 
+/* Loose title check: catches a provider that hands back a completely different song
+   (seen with Prince: asked for one track, got "Arnold to Zazu - A Character Alphabet"). */
+function titlesLikelyMatch(searchedTitle, providerTitle) {
+    if (!providerTitle || !searchedTitle || searchedTitle === 'YouTube Audio') return true;
+    const norm = (s) =>
+        String(s)
+            .toLowerCase()
+            .replace(/\(.*?\)|\[.*?\]/g, ' ')
+            .replace(/official|video|audio|lyrics?|hd|4k|mv|full|song/g, ' ')
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length > 2);
+    const a = new Set(norm(searchedTitle));
+    const b = new Set(norm(providerTitle));
+    if (!a.size || !b.size) return true;
+    let overlap = 0;
+    for (const w of a) if (b.has(w)) overlap++;
+    return overlap / Math.min(a.size, b.size) >= 0.34;
+}
+
+/* Every download source, in priority order. Dead ones were removed after the 2026-12 log review:
+   Yupra / Izumi / Gifted (domains no longer resolve), EliteProTech (404), Okatsu (HTTP 200 but no link any more).
+   Extra JSON APIs live in settings.extraSongApis. Run .songtest to see which sources are alive. */
+function songMethods(videoUrl) {
+    return [
+        ['yt-dlp', () => APIs.ytdlpSongDownload(videoUrl)],
+        ['Media API', () => mediaSongDownload(videoUrl)],
+        ['Hector', () => hectorSongDownload(videoUrl)],
+        ['Prince API', () => princeSongDownload(videoUrl)],
+        ['Prexzy', () => prexzySongDownload(videoUrl)],
+        ...(Array.isArray(require('../../settings').extraSongApis) ? require('../../settings').extraSongApis : []).map((cfg) => [
+            cfg.name || 'extra',
+            () => APIs.extraSongDownload(cfg, videoUrl),
+        ]),
+    ];
+}
+
 async function fetchAudio(video) {
-        const apiMethods = [
-            ['yt-dlp', () => APIs.ytdlpSongDownload(video.url)],
-            ['Prexzy', () => prexzySongDownload(video.url)],
-            ['Hector', () => hectorSongDownload(video.url)],
-            ['Okatsu', () => APIs.getOkatsuDownloadByUrl(video.url)],
-            ['EliteProTech', () => APIs.getEliteProTechDownloadByUrl(video.url)],
-            ['Yupra', () => APIs.getYupraDownloadByUrl(video.url)],
-            ['Izumi', () => APIs.getIzumiDownloadByUrl(video.url)],
-            ['Gifted', () => APIs.giftedSongDownload(video.url)],
-            ['Prince API', () => princeSongDownload(video.url)],
-            ['Media API', () => mediaSongDownload(video.url)],
-            ...(Array.isArray(require('../../settings').extraSongApis) ? require('../../settings').extraSongApis : []).map((cfg) => [
-                cfg.name || 'extra',
-                () => APIs.extraSongDownload(cfg, video.url),
-            ]),
-        ].filter(([name]) => !APIs.breakerSkip(name));
+        const apiMethods = songMethods(video.url).filter(([name]) => !APIs.breakerSkip(name));
 
         const attempt = async ([name, method]) => {
             try {
@@ -252,6 +274,7 @@ async function fetchAudio(video) {
                     method(),
                     new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout (${name === 'yt-dlp' ? 140 : 50}s)`)), name === 'yt-dlp' ? 140000 : 50000)),
                 ]);
+                if (!titlesLikelyMatch(video.title, data?.title)) throw new Error(`wrong song returned ("${String(data?.title).slice(0, 50)}")`);
                 let buffer = data?.buffer;
                 if (!buffer) {
                     const audioUrl = data?.download || data?.audio || data?.downloadUrl || data?.dl || data?.url;
@@ -416,6 +439,41 @@ async function deliverSong(sock, chatId, message, url, mode) {
     }
 }
 
+async function songTest(ctx) {
+    const { sock, chatId, message } = ctx;
+    const q = String(ctx.args || '').trim() || 'Rick Astley Never Gonna Give You Up';
+    await sock.sendMessage(chatId, { text: `🧪 Testing every song source with: ${q}\n(takes up to ~1 minute)` }, { quoted: message });
+    const video = await resolveVideoInfo(q);
+    if (!video?.url) return sock.sendMessage(chatId, { text: '❌ Could not find a test video.' }, { quoted: message });
+    const methods = songMethods(video.url);
+    const rows = await Promise.all(
+        methods.map(async ([name, fn]) => {
+            const t0 = Date.now();
+            try {
+                const data = await Promise.race([fn(), new Promise((_, r) => setTimeout(() => r(new Error('timeout 45s')), 45000))]);
+                if (data?.buffer) return { name, ok: true, ms: Date.now() - t0, note: `${Math.round(data.buffer.length / 1024)}KB` };
+                const url = data?.download || data?.audio || data?.downloadUrl || data?.dl || data?.url;
+                if (!url) throw new Error('no download url');
+                if (!titlesLikelyMatch(video.title, data?.title)) throw new Error('wrong song');
+                let note = 'link ok';
+                try {
+                    const h = await axios.get(url, { headers: { 'User-Agent': UA, Range: 'bytes=0-1023' }, timeout: 10000, responseType: 'arraybuffer', validateStatus: () => true });
+                    if (h.status >= 400) throw new Error(`file HTTP ${h.status}`);
+                } catch (e) {
+                    throw new Error(String(e.message).slice(0, 60));
+                }
+                return { name, ok: true, ms: Date.now() - t0, note };
+            } catch (e) {
+                return { name, ok: false, ms: Date.now() - t0, note: String(e.response?.status ? `HTTP ${e.response.status}` : e.message).slice(0, 60) };
+            }
+        })
+    );
+    rows.sort((a, b) => b.ok - a.ok || a.ms - b.ms);
+    const alive = rows.filter((r) => r.ok).length;
+    const lines = rows.map((r) => `${r.ok ? '✅' : '❌'} ${r.name} — ${(r.ms / 1000).toFixed(1)}s — ${r.note}`);
+    await sock.sendMessage(chatId, { text: box('sᴏɴɢ sᴏᴜʀᴄᴇs', [`🎶 ${video.title}`, `${alive}/${rows.length} alive`, '', ...lines, '', '❌ for days = delete it from songMethods / settings.extraSongApis']) }, { quoted: message });
+}
+
 const _m = songCommand;
 
 module.exports = Object.assign(
@@ -427,6 +485,16 @@ module.exports = Object.assign(
             usage: '.song <song_name>',
             async run(ctx) {
                 await _m(ctx.sock, ctx.chatId, ctx.message);
+            },
+        },
+        {
+            name: 'songtest',
+            category: 'Owner',
+            owner: true,
+            desc: 'Test every song download source and show which are dead',
+            usage: '.songtest [song name]',
+            async run(ctx) {
+                await songTest(ctx);
             },
         },
         {

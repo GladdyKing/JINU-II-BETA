@@ -31,7 +31,6 @@ async function resolveVideo(videoUrl) {
         ['Prince', () => APIs.princeVideoDownload(videoUrl)],
         ['Hector', () => APIs.hectorVideoDownload(videoUrl)],
         ['EliteProTech', () => APIs.getEliteProTechVideoByUrl(videoUrl)],
-        ['Yupra', () => APIs.getYupraVideoByUrl(videoUrl)],
         ['Okatsu', () => APIs.getOkatsuVideoByUrl(videoUrl)],
     ];
 
